@@ -1,5 +1,5 @@
 @php
-    $money = fn ($value) => $venue->currency.' '.number_format((float) $value, 0, ',', '.');
+    $money = fn ($value) => $price($value);
     $roomsItem = collect($menuItems)->firstWhere('key', 'rooms');
     $reservationItem = collect($menuItems)->firstWhere('key', 'reservation');
     $maxDiscount = max($venue->multiday_discount_percent, $venue->intensive_discount_percent);

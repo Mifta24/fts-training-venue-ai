@@ -241,7 +241,7 @@ class VenueCoordinatorTools
 
         $matches = [];
         foreach ($candidates as $room) {
-            $quote = $this->reservations->quote($room, $startDate, $endDate, 1, $catering, $participants);
+            $quote = $this->reservations->quote($room, $startDate, $endDate, 1, $catering, $participants, locale: $this->locale);
             if (! $quote) {
                 continue;
             }
@@ -260,7 +260,7 @@ class VenueCoordinatorTools
                 'days' => $days,
                 'discount_percent' => $quote['discount_percent'],
                 'total_price' => $quote['grand_total'],
-                'currency' => $this->venue->currency,
+                'currency' => $quote['currency'],
                 'min_available_rooms' => $quote['min_available_rooms'],
                 'thumbnail_url' => $thumbnail?->image_source,
             ];
@@ -299,6 +299,8 @@ class VenueCoordinatorTools
             $images = $images->filter(fn ($img) => $img->hasTag($tag));
         }
 
+        $currency = new \App\Services\CurrencyConverter;
+        $shown = $currency->currencyFor($this->venue, $this->locale);
         $detail = [
             'room_slug' => $room->slug,
             'name' => $room->translatedName($this->locale),
@@ -310,10 +312,10 @@ class VenueCoordinatorTools
             'seating_layouts' => $room->seating_layouts,
             'catering_included' => $room->catering_included,
             'catering_available' => $room->catering_available,
-            'catering_price_per_participant_per_day' => $room->catering_price,
+            'catering_price_per_participant_per_day' => $currency->convert((float) $room->catering_price, $this->venue, $shown),
             'amenities' => $room->amenities,
-            'starting_price' => $room->base_price,
-            'currency' => $this->venue->currency,
+            'starting_price' => $currency->convert((float) $room->base_price, $this->venue, $shown),
+            'currency' => $shown,
             'program_discounts' => [
                 'multiday_discount_percent' => $this->venue->multiday_discount_percent,
                 'multiday_from_days' => Venue::MULTIDAY_MIN_DAYS,
@@ -348,7 +350,7 @@ class VenueCoordinatorTools
 
         $rooms = max(1, (int) ($input['rooms'] ?? 1));
         $catering = (bool) ($input['catering'] ?? false);
-        $quote = $this->reservations->quote($room, $startDate, $endDate, $rooms, $catering, (int) ($input['participants'] ?? 0));
+        $quote = $this->reservations->quote($room, $startDate, $endDate, $rooms, $catering, (int) ($input['participants'] ?? 0), locale: $this->locale);
 
         if (! $quote) {
             return [
@@ -375,7 +377,7 @@ class VenueCoordinatorTools
             'discount_percent' => $quote['discount_percent'],
             'discount_total' => $quote['discount_total'],
             'grand_total' => $quote['grand_total'],
-            'currency' => $this->venue->currency,
+            'currency' => $quote['currency'],
             'min_available_rooms' => $quote['min_available_rooms'],
         ];
 
@@ -441,7 +443,7 @@ class VenueCoordinatorTools
             'rooms' => $rooms,
             'participants' => $booking->participants,
             'total_price' => (float) $booking->total_price,
-            'currency' => $this->venue->currency,
+            'currency' => $booking->billedCurrency(),
             'status' => 'pending_confirmation',
         ];
 

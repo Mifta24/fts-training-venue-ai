@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\RoomInventoryController;
 use App\Http\Controllers\Admin\VenueSettingController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CoordinatorChatController;
+use App\Http\Controllers\CoordinatorSpeechController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\VenuePageController;
 use Illuminate\Support\Facades\Route;
@@ -63,5 +64,6 @@ Route::prefix('{venueSlug}')->group(function () {
         Route::post('start', [CoordinatorChatController::class, 'start'])->middleware('throttle:coordinator-start')->name('start');
         Route::post('message', [CoordinatorChatController::class, 'message'])->middleware('throttle:coordinator-message')->name('message');
         Route::get('history', [CoordinatorChatController::class, 'history'])->middleware('throttle:coordinator-history')->name('history');
+        Route::post('speech', [CoordinatorSpeechController::class, 'speak'])->middleware('throttle:coordinator-speech')->name('speech');
     });
 });

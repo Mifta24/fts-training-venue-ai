@@ -182,7 +182,7 @@ class VenueLobbyTest extends TestCase
             ->assertSee('Classroom')
             ->assertSee('U-shape')
             ->assertSee('class="layout-bar-fill" style="width: 67%"', false)
-            ->assertSee("A 5-day programme from about IDR\u{00A0}4.000.000")
+            ->assertSee("A 5-day programme from about Rp\u{00A0}4.000.000")
             ->assertSee('https://example.test/two.jpg', false)
             ->assertSee('Final availability and rates are confirmed by the venue team.')
             ->assertSee('rel="prev"', false)
@@ -388,17 +388,17 @@ class VenueLobbyTest extends TestCase
         $this->get('/demo/rooms?lang=en')
             ->assertOk()
             ->assertSee('data-narrator', false)
-            ->assertSee('We have 2 training rooms, from IDR 650.000 per day.');
+            ->assertSee('We have 2 training rooms, from Rp 650.000 per day.');
 
         $this->get('/demo/rooms/workshop-lab?lang=en')
             ->assertOk()
-            ->assertSee('Workshop Lab. A hands-on room with a screen. It is a workshop lab of 70 m² for up to 24 participants. Set-ups: Classroom 24, Cluster 20. You will find it on Lt. 3. Rates start from IDR 950.000 per day');
+            ->assertSee('Workshop Lab. A hands-on room with a screen. It is a workshop lab of 70 m² for up to 24 participants. Set-ups: Classroom 24, Cluster 20. You will find it on Lt. 3. Rates start from Rp 950.000 per day');
 
         $this->get('/demo/rooms/boardroom?lang=en')
             ->assertOk()
-            ->assertSee('Boardroom. It is a boardroom for up to 12 participants. Rates start from IDR 650.000 per day, and longer programmes get a lower daily rate. Final availability and rates are confirmed by our team.');
+            ->assertSee('Boardroom. It is a boardroom for up to 12 participants. Rates start from Rp 650.000 per day, and longer programmes get a lower daily rate. Final availability and rates are confirmed by our team.');
 
-        $this->get('/demo/rooms?lang=id')->assertOk()->assertSee('Ada 2 ruangan, mulai dari IDR 650.000 per hari.');
+        $this->get('/demo/rooms?lang=id')->assertOk()->assertSee('Ada 2 ruangan, mulai dari Rp 650.000 per hari.');
     }
 
     public function test_no_rooms_narration_is_shown_when_the_venue_has_no_rooms(): void
@@ -469,7 +469,7 @@ class VenueLobbyTest extends TestCase
             ->assertOk()
             ->assertSee('class="room-directory"', false)
             ->assertSee('class="room-nav"', false)
-            ->assertSee('mulai dari IDR&nbsp;950.000 / hari', false)
+            ->assertSee("mulai dari Rp\u{00A0}950.000 / hari", false)
             ->assertDontSee('Retired Room')
             ->assertSee('href="'.route('venue.show', ['venueSlug' => 'demo', 'lang' => 'id']).'" class="agenda-item', false);
 
@@ -583,6 +583,6 @@ class VenueLobbyTest extends TestCase
         $venue = $this->publishedVenue(['multiday_discount_percent' => 10, 'intensive_discount_percent' => 25, 'opening_time' => '08:30', 'closing_time' => '16:30']);
         $venue->rooms()->create(['name' => 'Classroom Studio', 'slug' => 'classroom-studio', 'base_price' => 650000, 'capacity' => 30, 'is_active' => true]);
 
-        $this->get('/demo?lang=en')->assertOk()->assertSee('IDR 650.000')->assertSee('up to 25% off')->assertSee('08:30–16:30');
+        $this->get('/demo?lang=en')->assertOk()->assertSee('Rp 650.000')->assertSee('up to 25% off')->assertSee('08:30–16:30');
     }
 }

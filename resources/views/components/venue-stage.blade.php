@@ -1,6 +1,7 @@
 @props(['venue', 'locale', 'supportedLocales', 'labels', 'lobby', 'narration', 'scene', 'session', 'sessionTotal', 'backdrop', 'menuItems', 'title' => null, 'welcome' => null, 'sidebar' => null])
 {{-- The fixed full-screen stage every session shares: photo, projector screen, session counter, agenda strip and the coordinator chat dock. --}}
 @php
+    $currency = app(\App\Services\CurrencyConverter::class)->currencyFor($venue, $locale);
     $lobbyUrl = route('venue.show', ['venueSlug' => $venue->slug, 'lang' => $locale]);
     $currentKey = ['room' => 'rooms', 'facility' => 'facilities'][$scene] ?? $scene;
     $currentLabel = collect($menuItems)->firstWhere('key', $currentKey)['label'] ?? $lobby['home'];
@@ -8,7 +9,7 @@
     $currentIndex = collect($agenda)->search(fn ($item) => $item['key'] === ($scene === 'lobby' ? 'lobby' : $currentKey));
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', $locale) }}">
+<html lang="{{ $locale === 'zh' ? 'zh-TW' : str_replace('_', '-', $locale) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -44,9 +45,15 @@
             </div>
             <div class="stage-tools">
                 <x-sound-toggle :on="$lobby['sound_on']" :off="$lobby['sound_off']" />
+                <button type="button" class="nav-mic" data-nav-mic hidden aria-pressed="false"
+                    data-label="{{ $lobby['nav_mic'] }}" data-label-on="{{ $lobby['nav_mic_on'] }}"
+                    data-opening="{{ $lobby['nav_opening'] }}" data-here="{{ $lobby['nav_here'] }}" data-hint="{{ $lobby['nav_hint'] }}"
+                    aria-label="{{ $lobby['nav_mic'] }}" title="{{ $lobby['nav_mic'] }}">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+                </button>
                 <nav aria-label="Language" class="stage-lang">
                     @foreach ($supportedLocales as $code)
-                        <a href="?lang={{ $code }}" lang="{{ $code }}" aria-label="{{ ['id' => 'Bahasa Indonesia', 'en' => 'English', 'ja' => '日本語'][$code] }}" @if($code === $locale) aria-current="true" @endif>{{ $code }}</a>
+                        <a href="?lang={{ $code }}" lang="{{ $code }}" aria-label="{{ ['id' => 'Bahasa Indonesia', 'en' => 'English', 'ja' => '日本語', 'th' => 'ภาษาไทย', 'zh' => '繁體中文'][$code] }}" @if($code === $locale) aria-current="true" @endif>{{ $code }}</a>
                     @endforeach
                 </nav>
             </div>
@@ -60,7 +67,7 @@
                     @php $isCurrent = $loop->index === $currentIndex; @endphp
                     <li>
                         <a href="{{ $item['href'] }}" class="agenda-item @if($loop->index < $currentIndex) is-done @endif"
-                            data-stage-exit @if($item['tour'] && ! $isCurrent) data-tour-line="{{ $item['tour'] }}" @endif @if($item['topic']) data-topic="{{ $item['topic'] }}" @endif
+                            data-menu-key="{{ $item['key'] }}" data-stage-exit @if($item['tour'] && ! $isCurrent) data-tour-line="{{ $item['tour'] }}" @endif @if($item['topic']) data-topic="{{ $item['topic'] }}" @endif
                             @if($isCurrent) aria-current="page" @endif>
                             <span class="agenda-num" aria-hidden="true">{{ $item['session'] }}</span>
                             <span class="agenda-label">{{ $item['label'] }}</span>

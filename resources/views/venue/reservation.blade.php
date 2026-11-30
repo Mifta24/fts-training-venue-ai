@@ -9,7 +9,7 @@
         data-submit-url="{{ route('reservation.store', $venue->slug) }}"
         data-venue-slug="{{ $venue->slug }}"
         data-locale="{{ $locale }}"
-        data-currency="{{ $venue->currency }}"
+        data-currency="{{ $currency }}"
         data-today="{{ $today }}"
         data-max-days="{{ \App\Services\Reservation\ReservationService::MAX_DAYS }}"
         data-preselect-room="{{ $preselectedRoom ?? '' }}"
@@ -75,13 +75,13 @@
                                     data-capacity="{{ $room->capacity }}"
                                     data-layouts='@json(collect($room->seating_layouts ?? [])->pluck('capacity', 'type'))'
                                     data-catering="{{ $room->catering_available && ! $room->catering_included ? 1 : 0 }}"
-                                    data-catering-price="{{ $room->catering_price }}"
+                                    data-catering-price="{{ app(\App\Services\CurrencyConverter::class)->convert((float) $room->catering_price, $venue, $currency) }}"
                                 >
                                     <input type="radio" name="room_slug" value="{{ $room->slug }}">
                                     <span class="wizard-room-body">
                                         <strong>{{ $room->translatedName($locale) }}</strong>
                                         <span>{{ str_replace(':count', (string) $room->capacity, $wizard['fits']) }}</span>
-                                        <span class="wizard-room-price">{{ $labels['from'] }} {{ $venue->currency }} {{ number_format((float) $room->base_price, 0, ',', '.') }} {{ $labels['per_day'] }}</span>
+                                        <span class="wizard-room-price">{{ $labels['from'] }} {{ $price($room->base_price) }} {{ $labels['per_day'] }}</span>
                                         <span class="wizard-room-hint" data-room-hint></span>
                                     </span>
                                 </label>

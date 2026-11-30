@@ -25,7 +25,7 @@ class BookingController extends Controller
             : null;
 
         $bookings = $venue->bookings()
-            ->with('room')
+            ->with(['room', 'venue'])
             ->when($status, fn ($q) => $q->where('status', $status))
             ->latest()
             ->paginate(20)

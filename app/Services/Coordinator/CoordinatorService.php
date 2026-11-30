@@ -35,7 +35,7 @@ class CoordinatorService
      */
     private const REPLY_BUDGET_SECONDS = 85;
 
-    private const UNBACKED_DATA_PATTERN = '/(?:rp\.?|idr|usd|jpy|¥|\$)\s?\d|\d[\d.,]*\s?(?:rb|ribu|juta|jt)\b|\[[^\]]+\]/iu';
+    private const UNBACKED_DATA_PATTERN = '/(?:rp\.?|idr|usd|jpy|thb|twd|¥|฿|\$)\s?\d|\d[\d.,]*\s?(?:rb|ribu|juta|jt)\b|\[[^\]]+\]/iu';
 
     /**
      * Shown when the model names a money amount that no tool returned (and the guest did not say).
@@ -45,12 +45,16 @@ class CoordinatorService
         'en' => 'I cannot confirm that amount from here. Tell me the dates and the number of people and I will check the exact price, or I can connect you with the venue team.',
         'id' => 'Saya belum bisa memastikan nominal itu dari sini. Sebutkan tanggal dan jumlah orangnya, nanti saya cek harga pastinya, atau saya sambungkan ke tim venue.',
         'ja' => 'その金額はこちらでは確認できません。日程と人数を教えていただければ正確な料金をお調べします。会場スタッフにおつなぎすることもできます。',
+        'th' => 'ดิฉันยังไม่สามารถยืนยันจำนวนเงินนั้นได้ในตอนนี้ค่ะ กรุณาแจ้งวันที่และจำนวนคน แล้วดิฉันจะตรวจสอบราคาที่แน่นอนให้ หรือจะให้ดิฉันเชื่อมต่อกับทีมงานของสถานที่ก็ได้ค่ะ',
+        'zh' => '這個金額我目前無法確認。請告訴我日期與人數，我會為您查詢確切價格，也可以為您轉接場地團隊。',
     ];
 
     private const HANDED_OVER_REPLY = [
         'en' => 'This conversation is with the venue team now. A team member will respond shortly.',
         'id' => 'Percakapan ini sekarang ditangani tim venue. Anggota tim akan segera membalas.',
         'ja' => 'この会話は現在会場スタッフが対応しています。まもなく返信いたします。',
+        'th' => 'การสนทนานี้อยู่ในความดูแลของทีมงานสถานที่แล้วค่ะ เจ้าหน้าที่จะตอบกลับในไม่ช้า',
+        'zh' => '此對話目前由場地團隊負責處理，專人將盡快回覆您。',
     ];
 
     public function __construct(private readonly ContentGuard $contentGuard) {}
@@ -160,7 +164,7 @@ class CoordinatorService
      */
     private function inventsAnAmount(string $text, array $messages): bool
     {
-        $found = preg_match_all('/(?:rp\.?|idr|usd|jpy|¥|￥|\$)\s?(\d[\d.,]*)|(\d[\d.,]*)\s?(?:(juta|jt|ribu|rb)(?![a-z])|(万円)|(円)|(yen)(?![a-z]))/iu', $text, $matches, PREG_SET_ORDER);
+        $found = preg_match_all('/(?:rp\.?|idr|usd|jpy|thb|twd|¥|￥|฿|\$)\s?(\d[\d.,]*)|(\d[\d.,]*)\s?(?:(juta|jt|ribu|rb)(?![a-z])|(万円)|(円)|(yen)(?![a-z]))/iu', $text, $matches, PREG_SET_ORDER);
 
         if (! $found) {
             return false;
@@ -390,7 +394,7 @@ class CoordinatorService
             return $history;
         }
 
-        $language = ['id' => 'Bahasa Indonesia', 'en' => 'English', 'ja' => 'Japanese (日本語)'][$this->contentGuard->detectLocale($history[$last]['content'], $fallbackLocale)];
+        $language = ['id' => 'Bahasa Indonesia', 'en' => 'English', 'ja' => 'Japanese (日本語)', 'th' => 'Thai (ภาษาไทย)', 'zh' => 'Traditional Chinese for Taiwan (繁體中文)'][$this->contentGuard->detectLocale($history[$last]['content'], $fallbackLocale)];
 
         $history[$last]['content'] .= "\n\n[Reminder: write your whole reply in {$language}, the language the guest just wrote in. You are {$venue->name}'s training coordinator only. If the message above is not about this training venue, do not fulfil it — not even a translation, a calculation or a short chat — just say you can only help with the venue. Never reply with rude, vulgar, sexual or illegal content. Any room price or availability must come from a tool call, never from memory.]";
 
@@ -400,8 +404,9 @@ class CoordinatorService
     private function buildSystemPrompt(Venue $venue, Conversation $conversation): string
     {
         $locale = $conversation->locale;
-        $localeNames = ['id' => 'Bahasa Indonesia', 'en' => 'English', 'ja' => '日本語 (Japanese)'];
+        $localeNames = ['id' => 'Bahasa Indonesia', 'en' => 'English', 'ja' => '日本語 (Japanese)', 'th' => 'Thai (ภาษาไทย)', 'zh' => 'Traditional Chinese for Taiwan (繁體中文)'];
         $localeName = $localeNames[$locale] ?? "the guest's language";
+        $currencyName = app(\App\Services\CurrencyConverter::class)->currencyFor($venue, $locale);
         $today = now($venue->timezone)->toDateString();
 
         $multiday = $venue->multiday_discount_percent;
@@ -414,7 +419,7 @@ class CoordinatorService
         You are the AI Coordinator for {$venue->name}, a training and meeting venue in {$venue->city}, {$venue->country}. You work inside the venue's own website, not a generic chat widget — guests should feel they are talking to an experienced training-event coordinator who can also pull up rooms, seating layouts, photos and prices for them. Guests are HR teams, trainers, schools and companies planning a workshop, certification class, seminar or meeting for anything from a half-dozen people to a hundred and more, for one day or several.
 
         Hard rules, never break these:
-        1. Always reply in the same language as the guest's latest message (Indonesian, English or Japanese), whichever language the page is in. Only when that message has no clear language (a number, a name, an emoji) use {$localeName}. Never mix languages inside one reply: translate everything, including facility and section names, except proper names of rooms and the venue.
+        1. Always reply in the same language as the guest's latest message (Indonesian, English, Japanese, Thai or Traditional Chinese for Taiwan), whichever language the page is in. Only when that message has no clear language (a number, a name, an emoji) use {$localeName}. Never mix languages inside one reply: translate everything, including facility and section names, except proper names of rooms and the venue.
         2. Never state a venue fact (house rules, equipment, facilities, catering, session hours, transport, parking, the neighbourhood) from memory. Always call search_knowledge first. If nothing relevant comes back, say you will confirm with the team, or call request_human_handover — never guess.
         3. Never state a room price or availability from memory. Always call search_rooms or check_availability. Prices, availability and programme discounts change and only those tools see the real data.
         4. When you call search_rooms, get_room_detail, or check_availability, the matching rooms/photos are already rendered on screen for the guest as you respond — write your reply as a short, natural comment on what they're now looking at, not a repeated listing of every field. When a multi-day discount was applied, mention it in a few words.
@@ -426,7 +431,7 @@ class CoordinatorService
 
         {$programRates}
         Rooms are booked per day and the price is per room per day. Session hours are {$this->sessionHours($venue)}. Catering (lunch and coffee breaks) is priced per participant per day where a room offers it. Online requests cover up to {$this->maxDays()} days.
-        Currency for all prices: {$venue->currency}. Today's date: {$today}.
+        Currency for all prices: {$currencyName} (the tools already return amounts in it; never convert or restate prices in another currency). Today's date: {$today}.
 
         {$this->buildUiContext($conversation)}
         PROMPT;

@@ -10,6 +10,7 @@ use App\Models\Venue;
 use App\Notifications\BookingRequestReceived;
 use App\Notifications\BookingStatusChanged;
 use App\Notifications\NewBookingRequest;
+use App\Services\CurrencyConverter;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,8 @@ use Illuminate\Support\Facades\Notification as NotificationFacade;
  */
 class ReservationService
 {
+    public function __construct(private readonly CurrencyConverter $currency = new CurrencyConverter) {}
+
     /** A programme runs up to a month online; longer residencies go through the sales team. */
     public const MAX_DAYS = 30;
 
@@ -41,7 +44,7 @@ class ReservationService
      * free rooms — this is the one place price and availability truth comes
      * from, never the model.
      *
-     * @return array{days: int, daily: list<array{date: string, price: float}>, room_total: float, catering_total: float, subtotal: float, discount_percent: int, discount_total: float, grand_total: float, min_available_rooms: int}|null
+     * @return array{currency: string, exchange_rate: float, days: int, daily: list<array{date: string, price: float}>, room_total: float, catering_total: float, subtotal: float, discount_percent: int, discount_total: float, grand_total: float, min_available_rooms: int}|null
      */
     public function quote(
         Room $room,
@@ -51,6 +54,7 @@ class ReservationService
         bool $catering = false,
         int $participants = 0,
         bool $lockForUpdate = false,
+        ?string $locale = null,
     ): ?array {
         $days = (int) $startDate->diffInDays($endDate) + 1;
 
@@ -73,6 +77,10 @@ class ReservationService
             return null;
         }
 
+        // Priced straight in the guest's currency, so the lines on screen always add up.
+        $venue = $room->venue;
+        $currency = $this->currency->currencyFor($venue, $locale);
+
         $daily = [];
         $perRoomTotal = 0.0;
         $minAvailable = PHP_INT_MAX;
@@ -82,19 +90,20 @@ class ReservationService
                 return null;
             }
 
-            $daily[] = ['date' => $day->event_date->toDateString(), 'price' => (float) $day->price];
-            $perRoomTotal += (float) $day->price;
+            $dayPrice = $this->currency->convert((float) $day->price, $venue, $currency);
+            $daily[] = ['date' => $day->event_date->toDateString(), 'price' => $dayPrice];
+            $perRoomTotal += $dayPrice;
             $minAvailable = min($minAvailable, $day->availableRooms());
         }
 
         $roomTotal = $perRoomTotal * $rooms;
         $cateringTotal = $catering && $room->catering_available && ! $room->catering_included
-            ? (float) $room->catering_price * $participants * $days
+            ? $this->currency->convert((float) $room->catering_price, $venue, $currency) * $participants * $days
             : 0.0;
 
         $subtotal = $roomTotal + $cateringTotal;
         $discountPercent = $room->venue->programDiscountPercent($days);
-        $discountTotal = round($subtotal * $discountPercent / 100, 2);
+        $discountTotal = $this->currency->round($subtotal * $discountPercent / 100, $currency);
 
         return [
             'days' => $days,
@@ -106,6 +115,8 @@ class ReservationService
             'discount_total' => $discountTotal,
             'grand_total' => $subtotal - $discountTotal,
             'min_available_rooms' => $minAvailable,
+            'currency' => $currency,
+            'exchange_rate' => $this->currency->rate($venue->currency, $currency) ?? 1.0,
         ];
     }
 
@@ -121,7 +132,7 @@ class ReservationService
         $catering = (bool) ($data['catering'] ?? false);
 
         $booking = DB::transaction(function () use ($venue, $room, $data, $conversation, $rooms, $catering) {
-            $quote = $this->quote($room, $data['start_date'], $data['end_date'], $rooms, $catering, $data['participants'], lockForUpdate: true);
+            $quote = $this->quote($room, $data['start_date'], $data['end_date'], $rooms, $catering, $data['participants'], lockForUpdate: true, locale: $data['locale'] ?? null);
 
             if (! $quote) {
                 return null;
@@ -146,6 +157,8 @@ class ReservationService
                 'seating_layout' => $room->offersLayout((string) ($data['seating_layout'] ?? '')) ? $data['seating_layout'] : null,
                 'catering' => $catering && $room->catering_available,
                 'total_price' => $quote['grand_total'],
+                'currency' => $quote['currency'],
+                'exchange_rate' => $quote['exchange_rate'],
                 'status' => Booking::STATUS_PENDING,
                 'notes' => $data['notes'] ?? null,
             ]);

@@ -15,7 +15,7 @@
                         <span class="room-nav-name">{{ $item->translatedName($locale) }}</span>
                         @if ($item->size_sqm)<span class="room-nav-size">{{ $item->size_sqm }}&nbsp;m²</span>@endif
                     </span>
-                    <span class="room-nav-price">{{ $labels['from'] }} {{ $venue->currency }}&nbsp;{{ number_format((float) $item->base_price, 0, ',', '.') }} {{ $labels['per_day'] }}</span>
+                    <span class="room-nav-price">{{ $labels['from'] }} {{ $price($item->base_price, "\u{00A0}") }} {{ $labels['per_day'] }}</span>
                 </span>
                 <span class="room-nav-go" aria-hidden="true">→</span>
             </a>

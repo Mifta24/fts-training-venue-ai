@@ -25,6 +25,14 @@
                     <label for="description_ja" class="block text-sm font-medium text-stone-700">Description (Japanese)</label>
                     <textarea id="description_ja" name="translations[ja][description]" rows="2" class="{{ $field }}">{{ old('translations.ja.description', $venue->translations['ja']['description'] ?? '') }}</textarea>
                 </div>
+                <div>
+                    <label for="description_th" class="block text-sm font-medium text-stone-700">Description (Thai)</label>
+                    <textarea id="description_th" name="translations[th][description]" rows="2" class="{{ $field }}">{{ old('translations.th.description', $venue->translations['ja']['description'] ?? '') }}</textarea>
+                </div>
+                <div>
+                    <label for="description_zh" class="block text-sm font-medium text-stone-700">Description (Traditional Chinese (Taiwan))</label>
+                    <textarea id="description_zh" name="translations[zh][description]" rows="2" class="{{ $field }}">{{ old('translations.zh.description', $venue->translations['ja']['description'] ?? '') }}</textarea>
+                </div>
                 <div class="col-span-2">
                     <label for="address" class="block text-sm font-medium text-stone-700">Address</label>
                     <input id="address" type="text" name="address" value="{{ old('address', $venue->address) }}" class="{{ $field }}">
@@ -73,7 +81,7 @@
                 <div>
                     <label for="default_locale" class="block text-sm font-medium text-stone-700">Default language</label>
                     <select id="default_locale" name="default_locale" class="{{ $field }}">
-                        @foreach (['id' => 'Indonesian', 'en' => 'English', 'ja' => 'Japanese'] as $code => $label)
+                        @foreach (['id' => 'Indonesian', 'en' => 'English', 'ja' => 'Japanese', 'th' => 'Thai', 'zh' => 'Traditional Chinese (Taiwan)'] as $code => $label)
                             <option value="{{ $code }}" @selected(old('default_locale', $venue->default_locale) === $code)>{{ $label }}</option>
                         @endforeach
                     </select>

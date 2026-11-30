@@ -629,3 +629,42 @@ a.info-fact:hover { border-color: var(--text); }
     .opening-button { font-size: 15px; }
 }
 @media (max-width: 899px) and (max-height: 680px) { .stage-welcome > p, .lobby-stats { display: none; } }
+
+/* Voice navigation (header mic) */
+.nav-mic { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #ffffff33; border-radius: 10px; background: #1f141999; color: white; cursor: pointer; transition: background .2s; }
+.nav-mic[hidden] { display: none; }
+.nav-mic:hover { background: var(--board-3); }
+.nav-mic.is-listening { border-color: #c4574f; background: #c4574f; animation: mic-pulse 1.4s ease-out infinite; }
+.voicenav-toast { position: absolute; z-index: 60; top: 84px; left: 50%; transform: translate(-50%, -8px); max-width: min(90vw, 460px); margin: 0; padding: 9px 18px; border-radius: 999px; background: #16161acc; backdrop-filter: blur(8px); color: #fff; font-size: 14px; line-height: 1.4; text-align: center; opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease; }
+.voicenav-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .nav-mic.is-listening { animation: none; } .voicenav-toast { transition: none; } }
+
+/* Voice call button (one tap: coordinator greets, listens, answers aloud, listens again) */
+.chat-bar .chat-call { display: inline-flex; align-items: center; justify-content: center; width: 40px; min-height: 40px; align-self: center; padding: 0; border-radius: 999px; border: 1px solid #ffffff40; background: #ffffff1a; color: white; transition: background .2s ease, color .2s ease; }
+.chat-bar .chat-call[hidden] { display: none; }
+.chat-bar .chat-call:hover:not(:disabled):not(.is-calling) { background: #ffffff33; }
+.chat-bar .chat-call:disabled { opacity: .45; cursor: not-allowed; }
+.chat-bar .chat-call.is-calling { border-color: #3f9b6a; background: #3f9b6a; color: white; animation: mic-pulse 1.4s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .chat-bar .chat-call.is-calling { animation: none; } }
+
+/* Voice reply toggle (coordinator reads its answers aloud); hidden where nothing can speak the language */
+.chat-bar .chat-voice { display: inline-flex; align-items: center; justify-content: center; width: 40px; min-height: 40px; align-self: center; padding: 0; border-radius: 999px; border: 1px solid #ffffff40; background: #ffffff1a; color: white; transition: background .2s ease, color .2s ease; }
+.chat-bar .chat-voice[hidden] { display: none; }
+.chat-bar .chat-voice:hover:not(:disabled):not(.is-on) { background: #ffffff33; }
+.chat-bar .chat-voice:disabled { opacity: .45; cursor: not-allowed; }
+.chat-bar .chat-voice.is-on { border-color: #d9b46a; background: #d9b46a; color: #2a2118; }
+.chat-bar .chat-voice.is-speaking { animation: mic-pulse 1.4s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .chat-bar .chat-voice.is-speaking { animation: none; } }
+
+/* Voice input button in the chat bar (hidden where the browser has no speech recognition) */
+.chat-bar .chat-mic { display: inline-flex; align-items: center; justify-content: center; width: 42px; padding: 0; border: 1px solid #ffffff40; background: #ffffff1a; color: white; transition: background .2s ease, color .2s ease; }
+.chat-bar .chat-mic[hidden] { display: none; }
+.chat-bar .chat-mic:hover:not(:disabled):not(.is-listening) { background: #ffffff33; }
+.chat-bar .chat-mic:disabled { opacity: .45; cursor: not-allowed; }
+.chat-bar .chat-mic.is-listening { border-color: #c4574f; background: #c4574f; color: white; animation: mic-pulse 1.4s ease-out infinite; }
+@keyframes mic-pulse { 0% { box-shadow: 0 0 0 0 #c4574f66; } 100% { box-shadow: 0 0 0 12px #c4574f00; } }
+@media (prefers-reduced-motion: reduce) { .chat-bar .chat-mic.is-listening { animation: none; } }
+.chat-bar input { text-overflow: ellipsis; }
+.chat-bar input::placeholder { text-overflow: ellipsis; }
+.chat-bar .chat-mic { width: 40px; min-height: 40px; align-self: center; border-radius: 999px; }
+
