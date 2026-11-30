@@ -6,6 +6,7 @@ use App\Models\Conversation;
 use App\Models\Room;
 use App\Models\RoomInventory;
 use App\Models\Venue;
+use App\Services\CurrencyConverter;
 use App\Services\Reservation\ReservationHandover;
 use App\Services\Reservation\ReservationService;
 use Carbon\CarbonImmutable;
@@ -324,7 +325,7 @@ class ReservationController extends Controller
             'message' => $message,
             'errors' => ['room_slug' => [$message]],
             'alternatives' => $alternatives,
-            'currency' => app(\App\Services\CurrencyConverter::class)->currencyFor($venue, $locale),
+            'currency' => app(CurrencyConverter::class)->currencyFor($venue, $locale),
         ], 422);
     }
 

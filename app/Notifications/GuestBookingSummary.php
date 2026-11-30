@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Booking;
+use App\Services\CurrencyConverter;
 
 /**
  * The few lines every organiser email repeats about the booking, in the organiser's language.
@@ -34,7 +35,7 @@ class GuestBookingSummary
             "{$labels[2]}: {$format($booking->start_date)}",
             "{$labels[3]}: {$format($booking->end_date)}",
             "{$labels[4]}: {$booking->participants}",
-            "{$labels[5]}: ".app(\App\Services\CurrencyConverter::class)->format((float) $booking->total_price, $booking->billedCurrency()),
+            "{$labels[5]}: ".app(CurrencyConverter::class)->format((float) $booking->total_price, $booking->billedCurrency()),
         ];
     }
 }
