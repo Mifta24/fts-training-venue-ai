@@ -36,7 +36,7 @@ class CoordinatorService
      */
     private const REPLY_BUDGET_SECONDS = 85;
 
-    private const UNBACKED_DATA_PATTERN = '/(?:rp\.?|idr|usd|jpy|thb|twd|¥|฿|\$)\s?\d|\d[\d.,]*\s?(?:rb|ribu|juta|jt)\b|\[[^\]]+\]/iu';
+    private const UNBACKED_DATA_PATTERN = '/(?:rp\.?|idr|usd|jpy|thb|twd|¥|฿|\$)\s?\d|\d[\d.,]*\s?(?:rb|ribu|juta|jt)\b|\d+(?:[.,]\d+)?\s?%|\[[^\]]+\]/iu';
 
     /**
      * Shown when the model names a money amount that no tool returned (and the guest did not say).
@@ -262,7 +262,7 @@ class CoordinatorService
 
         if (empty($message['tool_calls']) && $this->claimsToolData($message['content'] ?? '')) {
             $messages[] = ['role' => 'assistant', 'content' => $message['content']];
-            $messages[] = ['role' => 'user', 'content' => '[System notice: your last reply stated a price or pretended to show room cards without calling a tool. Never state a room price or availability from memory. Call search_rooms or check_availability now, or ask the guest for the details you still need.]'];
+            $messages[] = ['role' => 'user', 'content' => '[System notice: your last reply stated a price, a percentage or pretended to show room cards without calling a tool. Never state a room price, availability, deposit or other policy figure from memory. Call search_rooms, check_availability or search_knowledge now, or ask the guest for the details you still need.]'];
 
             $message = $this->chatCompletion($messages, $definitions, $deadline);
         }

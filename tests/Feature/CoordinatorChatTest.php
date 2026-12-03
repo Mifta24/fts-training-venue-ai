@@ -280,6 +280,22 @@ class CoordinatorChatTest extends TestCase
             ->assertJsonPath('message.content', app(ContentGuard::class)->refusal('en'));
     }
 
+    public function test_a_policy_percentage_stated_without_a_tool_call_is_challenged_once(): void
+    {
+        $this->venue->knowledgeItems()->create(['category' => 'faq', 'title' => 'Deposit', 'body' => 'A 30% down payment confirms the booking.', 'is_active' => true]);
+        Http::fake(['llm.test/*' => Http::sequence()
+            ->push($this->completion('The down payment is 50% of the total.'))
+            ->push($this->completion(null, [$this->toolCall('search_knowledge', ['query' => 'down payment'])]))
+            ->push($this->completion('The down payment is 30%.'))]);
+        $token = $this->startConversation();
+
+        $this->postJson('/demo/coordinator/message', ['guest_token' => $token, 'message' => 'How much is the down payment?'])
+            ->assertOk()
+            ->assertJsonPath('message.content', 'The down payment is 30%.');
+
+        Http::assertSentCount(3);
+    }
+
     public function test_a_price_quoted_without_a_tool_call_is_challenged_once(): void
     {
         Http::fake(['llm.test/*' => Http::sequence()
