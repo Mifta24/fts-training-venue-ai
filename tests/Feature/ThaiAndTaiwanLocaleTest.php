@@ -73,6 +73,8 @@ class ThaiAndTaiwanLocaleTest extends TestCase
 
         $this->assertSame('th', $guard->detectLocale('อยากดูห้องอบรมค่ะ', 'en'));
         $this->assertSame('zh', $guard->detectLocale('我想看看培訓教室', 'en'));
+        $this->assertSame('zh', $guard->detectLocale('請問有哪些選擇？請告訴我名稱。', 'en'), 'Taiwanese text ending in 。 is not Japanese.');
+        $this->assertSame('ja', $guard->detectLocale('部屋はありますか。', 'en'));
         $this->assertSame('ja', $guard->detectLocale('ルームを見たいです', 'en'));
         $this->assertNotSame($guard->refusal('en'), $guard->refusal('th'));
         $this->assertNotSame($guard->refusal('en'), $guard->refusal('zh'));
