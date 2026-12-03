@@ -11,6 +11,7 @@ use App\Notifications\NewHandoverRequest;
 use App\Services\CurrencyConverter;
 use App\Services\Reservation\ReservationService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -175,13 +176,16 @@ class VenueCoordinatorTools
             ->all();
     }
 
-    private function searchKnowledge(array $input): array
+    /**
+     * Active entries that mention the query, best match first, each with its score.
+     *
+     * @return Collection<int, array{0: VenueKnowledgeItem, 1: int}>
+     */
+    private function scoredKnowledge(string $query, ?string $category): Collection
     {
-        $query = trim((string) ($input['query'] ?? ''));
-        $category = $input['category'] ?? null;
         $terms = self::knowledgeTerms($query);
 
-        $items = $this->venue->knowledgeItems()
+        return $this->venue->knowledgeItems()
             ->where('is_active', true)
             ->when($category, fn ($q) => $q->where('category', $category))
             ->get()
@@ -201,8 +205,25 @@ class VenueCoordinatorTools
             })
             ->filter(fn (array $pair) => $pair[1] > 0)
             ->sortByDesc(fn (array $pair) => $pair[1])
-            ->map(fn (array $pair) => $pair[0])
-            ->take(5);
+            ->values();
+    }
+
+    private function searchKnowledge(array $input): array
+    {
+        $query = trim((string) ($input['query'] ?? ''));
+        $category = $input['category'] ?? null;
+        $scored = $this->scoredKnowledge($query, $category);
+
+        // The model often guesses the category (a deposit question filed under "policies" while the
+        // entry is a FAQ): the search across every category wins when it matches the question better.
+        if (filled($category)) {
+            $everywhere = $this->scoredKnowledge($query, null);
+            if (($everywhere->first()[1] ?? 0) > ($scored->first()[1] ?? 0)) {
+                $scored = $everywhere;
+            }
+        }
+
+        $items = $scored->map(fn (array $pair) => $pair[0])->take(5);
 
         if ($items->isEmpty()) {
             return [
