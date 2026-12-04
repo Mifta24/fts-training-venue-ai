@@ -89,7 +89,9 @@ class ContentGuard
      */
     public function detectLocale(string $text, string $fallback): string
     {
-        if (preg_match('/[\p{Hiragana}\p{Katakana}]/u', $text) === 1) {
+        // Letters only: PCRE counts the shared CJK punctuation (。 、) as Hiragana/Katakana too,
+        // which turned a Taiwanese question ending in 。 into Japanese.
+        if (preg_match('/(?=\p{L})[\p{Hiragana}\p{Katakana}]/u', $text) === 1) {
             return 'ja';
         }
 
