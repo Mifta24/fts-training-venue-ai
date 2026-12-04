@@ -25,9 +25,9 @@ class VenuePageController extends Controller
      * @var array<string, string>
      */
     private const CHARACTER_POSES = [
-        'standing' => 'images/character/character standing.png',
-        'presenting' => 'images/character/character presenting.png',
-        'consulting' => 'images/character/character consulting.png',
+        'standing' => 'images/character/character standing.webp',
+        'presenting' => 'images/character/character presenting.webp',
+        'consulting' => 'images/character/character consulting.webp',
     ];
 
     /**
