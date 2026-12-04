@@ -490,6 +490,7 @@ class VenueLobbyTest extends TestCase
         $this->get('/demo')
             ->assertOk()
             ->assertSee('photo-1604328698692-f76ea9498e76', false)
+            ->assertSee('character standing.webp?v=', false)
             ->assertSee('class="stage-character" data-pose="standing"', false);
         $this->get('/demo/rooms')
             ->assertOk()
